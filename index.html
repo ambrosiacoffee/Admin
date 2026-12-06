@@ -507,7 +507,7 @@ button:disabled{opacity:.55;cursor:default}
 <div class="vipben">
 <label><input type="checkbox" id="vipFreeDelivery"><span>🚚</span><span><b>Free delivery</b><small>cash and card</small></span></label>
 <label><input type="checkbox" id="vipGiftPack"><span>🎁</span><span><b>Gift pack</b><small>wrap + handwritten card</small></span></label>
-<label><input type="checkbox" id="vipFreeBag"><span>☕</span><span><b>Free coffee bag</b><small>they pick any 200g / 250g</small></span></label>
+<label><input type="checkbox" id="vipFreeBag" onchange="if(this.checked)document.getElementById('vipNoGift').checked=false;document.getElementById('vipBagMinWrap').style.display=this.checked?'':'none'"><span>☕</span><span><b>Free coffee bag</b><small>they pick any 200g / 250g</small></span></label><label><input type="checkbox" id="vipNoGift" onchange="if(this.checked){let f=document.getElementById('vipFreeBag');f.checked=false;document.getElementById('vipBagMinWrap').style.display='none'}"><span>🚫</span><span><b>No free coffee at all</b><small>not even the normal store offer</small></span></label><div id="vipBagMinWrap" style="display:none;grid-column:1/-1;padding:4px 6px 8px"><small style="color:#76695d">☕ Free coffee only on orders over AED <i>(blank or 0 = every order)</i></small><input id="vipFreeBagMin" type="number" min="0" max="5000" step="1" inputmode="decimal" placeholder="e.g. 500" style="margin-top:6px"></div>
 <label><input type="checkbox" id="vipPriority"><span>⚡</span><span><b>Priority dispatch</b><small>packed &amp; sent first</small></span></label>
 </div>
 <p class="viphint">For a VIP code the discount value can be <b>0</b> if you only want to give free delivery, a gift pack etc.</p>
@@ -1312,7 +1312,7 @@ window.addEventListener("focus",()=>{let s=document.getElementById("orders");if(
 // ---- Promo codes: promos/{CODE} = {type,value,minSubtotal,expires,active} ----
 let promosRaw=null;
 function promoText(pr){return pr.type==="fixed"?`AED ${money2(pr.value)} off`:`${Number(pr.value)}% off`}
-function vipBenefits(pr){let b=[];if(Number(pr.value)>0)b.push(promoText(pr));if(pr.freeDelivery)b.push("🚚 Free delivery");if(pr.giftPack)b.push("🎁 Gift pack");if(pr.freeBag)b.push("☕ Free 200g/250g");if(pr.priority)b.push("⚡ Priority");return b}
+function vipBenefits(pr){let b=[];if(Number(pr.value)>0)b.push(promoText(pr));if(pr.freeDelivery)b.push("🚚 Free delivery");if(pr.giftPack)b.push("🎁 Gift pack");if(pr.freeBag)b.push(Number(pr.freeBagMin)>0?"☕ Free coffee over AED "+money2(pr.freeBagMin):"☕ Free 200g/250g");if(pr.priority)b.push("⚡ Priority");if(pr.noGift)b.push("🚫 No free coffee");return b}
 async function vipPhoneHash(x){let d=String(x||"").replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/\D/g,"").slice(-9);if(d.length<9)return "";let b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ambrosia-vip:"+d));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 function vipToggle(){let on=document.getElementById("promoVip").checked;document.getElementById("vipFields").style.display=on?"":"none";document.getElementById("vipBox").classList.toggle("on",on)}
 /* ===== VIP card (image + WhatsApp share) ===== */
@@ -1327,8 +1327,8 @@ function vcPerks(pr){let L=[],v=Number(pr.value)||0;
  if(v>0)L.push({ic:"pct",t:pr.type==="fixed"?"AED "+vcMoney(v)+" off":vcMoney(v)+"% off",s:Number(pr.minSubtotal)>0?"on orders over AED "+vcMoney(pr.minSubtotal):"on every order",m:(pr.type==="fixed"?"AED "+vcMoney(v):vcMoney(v)+"%")+" off "+(Number(pr.minSubtotal)>0?"orders over AED "+vcMoney(pr.minSubtotal):"every order")});
  if(pr.freeDelivery)L.push({ic:"truck",t:"Free delivery",s:"on every order",m:"Free delivery on every order"});
  let g=vcGiftMin();
- if(pr.freeBag)L.push({ic:"cup",t:"Free coffee",s:"with every order",m:"A free coffee of your choice with every order"});
- else if(g>0)L.push({ic:"cup",t:"Free coffee",s:"on orders over AED "+vcMoney(g),m:"A free coffee of your choice on orders over AED "+vcMoney(g)});
+ if(pr.freeBag){let bm=Number(pr.freeBagMin)||0;L.push({ic:"cup",t:"Free coffee",s:bm>0?"on orders over AED "+vcMoney(bm):"with every order",m:bm>0?"A free coffee of your choice on orders over AED "+vcMoney(bm):"A free coffee of your choice with every order"})}
+
  if(pr.giftPack)L.push({ic:"gift",t:"Gift pack",s:"with a handwritten card",m:"Gift pack with a handwritten card"});
  if(pr.priority)L.push({ic:"star",t:"Priority",s:"your orders packed first",m:"Priority: your orders are packed first"});
  return L}
@@ -1416,7 +1416,7 @@ function renderPromos(){
  }).join("");
 }
 function clearPromoForm(){["promoCode","promoValue","promoMin","promoExpires"].forEach(id=>document.getElementById(id).value="");document.getElementById("promoType").value="percent";document.getElementById("promoActive").checked=true;document.getElementById("promoCode").disabled=false;document.getElementById("promoEditingNote").classList.remove("show");
- ["vipName","vipPhone"].forEach(id=>document.getElementById(id).value="");["promoVip","vipFreeDelivery","vipGiftPack","vipFreeBag","vipPriority"].forEach(id=>document.getElementById(id).checked=false);
+ ["vipName","vipPhone"].forEach(id=>document.getElementById(id).value="");["promoVip","vipFreeDelivery","vipGiftPack","vipFreeBag","vipPriority","vipNoGift"].forEach(id=>document.getElementById(id).checked=false);document.getElementById("vipFreeBagMin").value="";document.getElementById("vipBagMinWrap").style.display="none";
  document.getElementById("vipPhone").placeholder="050 123 4567";window._vipKeep=null;document.getElementById("vipLockOn").checked=false;vipLockToggle();vipToggle()}
 function editPromo(code){
  let pr=(promosRaw||{})[code];if(!pr)return;
@@ -1427,7 +1427,7 @@ function editPromo(code){
  document.getElementById("promoVip").checked=!!pr.vip;document.getElementById("vipName").value=pr.vipName||"";document.getElementById("vipPhone").value="";
  document.getElementById("vipPhone").placeholder=pr.phoneLast?`Locked to ••• ${pr.phoneLast} — leave blank to keep`:"050 123 4567";
  window._vipKeep=pr.phoneHash?{phoneHash:pr.phoneHash,phoneLast:pr.phoneLast||""}:null;document.getElementById("vipLockOn").checked=!!pr.phoneHash;vipLockToggle();
- document.getElementById("vipFreeDelivery").checked=!!pr.freeDelivery;document.getElementById("vipGiftPack").checked=!!pr.giftPack;document.getElementById("vipFreeBag").checked=!!pr.freeBag;document.getElementById("vipPriority").checked=!!pr.priority;vipToggle();
+ document.getElementById("vipFreeDelivery").checked=!!pr.freeDelivery;document.getElementById("vipGiftPack").checked=!!pr.giftPack;document.getElementById("vipNoGift").checked=!!pr.noGift;document.getElementById("vipFreeBag").checked=!!pr.freeBag;document.getElementById("vipFreeBagMin").value=Number(pr.freeBagMin)>0?pr.freeBagMin:"";document.getElementById("vipBagMinWrap").style.display=pr.freeBag?"":"none";document.getElementById("vipPriority").checked=!!pr.priority;vipToggle();
  let n=document.getElementById("promoEditingNote");n.innerHTML=`Editing <b>${esc(code)}</b> — press Save to update, or Clear to cancel.`;n.classList.add("show");
  document.getElementById("promoCode").closest(".panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -1435,7 +1435,7 @@ async function savePromo(btn){return busy(btn,"Saving…",async()=>{
  let code=document.getElementById("promoCode").value.trim().toUpperCase().replace(/\s+/g,"");
  if(!/^[A-Z0-9_-]{2,30}$/.test(code))return alert("The code can only use letters, numbers, - and _ (2 to 30 characters).");
  let type=document.getElementById("promoType").value,value=Number(document.getElementById("promoValue").value);
- let isVip=document.getElementById("promoVip").checked,vb={freeDelivery:document.getElementById("vipFreeDelivery").checked,giftPack:document.getElementById("vipGiftPack").checked,freeBag:document.getElementById("vipFreeBag").checked,priority:document.getElementById("vipPriority").checked};
+ let isVip=document.getElementById("promoVip").checked,vb={freeDelivery:document.getElementById("vipFreeDelivery").checked,giftPack:document.getElementById("vipGiftPack").checked,freeBag:document.getElementById("vipFreeBag").checked,priority:document.getElementById("vipPriority").checked};{let bm=Number(document.getElementById("vipFreeBagMin").value)||0;if(bm<0||bm>5000)return alert("Free coffee amount must be between 0 and 5000");vb.freeBagMin=vb.freeBag?Math.round(bm*100)/100:0;vb.noGift=!vb.freeBag&&document.getElementById("vipNoGift").checked;}
  if(!(value>=0))value=0;
  if(!(value>0)&&!(isVip&&(vb.freeDelivery||vb.giftPack||vb.freeBag||vb.priority)))return alert(isVip?"Give this VIP code at least one benefit: a discount, free delivery, gift pack, free coffee or priority.":"Enter a discount value greater than 0.");
  if(type==="percent"&&value>100)return alert("A percentage can't be more than 100.");
