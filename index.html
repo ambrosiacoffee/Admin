@@ -437,6 +437,13 @@ button:disabled{opacity:.55;cursor:default}
   </div>
 
   <div class="panel">
+    <h3>🚚 Free Delivery</h3>
+    <p style="font-size:12px;color:#76695d">When the coffee in an order (after any promo discount) reaches this amount, delivery is <b>FREE</b> — cash and card. Checkout shows “Add AED … more for FREE delivery”. VIP codes can have their own lower amount. <b>0</b> = switched off.</p>
+    <label>Free delivery from (AED)</label>
+    <input id="s_freeDeliveryMin" type="number" step="1" min="0" max="99999" inputmode="decimal" placeholder="0 = off, e.g. 1500">
+  </div>
+
+  <div class="panel">
     <h3>💳 Card Payments (Ziina)</h3>
     <p style="font-size:12px;color:#76695d">Shows <b>"Pay by Card / Apple Pay"</b> at checkout next to Cash on Delivery. Switch on only after the payment functions are deployed and a test payment worked. To try it before customers see it, open <b>ambrosiacoffee.store/?cardtest=1</b> on your phone.</p>
     <label>Card payments at checkout</label>
@@ -505,7 +512,7 @@ button:disabled{opacity:.55;cursor:default}
 <div id="vipLockWrap" style="display:none"><input id="vipPhone" type="tel" inputmode="tel" placeholder="050 123 4567">
 <p class="viphint" id="vipLockNote">Only the customer who types this number at checkout can use the code.</p></div>
 <div class="vipben">
-<label><input type="checkbox" id="vipFreeDelivery"><span>🚚</span><span><b>Free delivery</b><small>cash and card</small></span></label>
+<label><input type="checkbox" id="vipFreeDelivery" onchange="document.getElementById('vipDelMinWrap').style.display=this.checked?'':'none'"><span>🚚</span><span><b>Free delivery</b><small>cash and card</small></span></label><div id="vipDelMinWrap" style="display:none;grid-column:1/-1;padding:4px 6px 8px"><small style="color:#76695d">🚚 Free delivery only on orders over AED <i>(blank or 0 = every order)</i></small><input id="vipFreeDelMin" type="number" min="0" max="99999" step="1" inputmode="decimal" placeholder="e.g. 1000" style="margin-top:6px"></div>
 <label><input type="checkbox" id="vipGiftPack"><span>🎁</span><span><b>Gift pack</b><small>wrap + handwritten card</small></span></label>
 <label><input type="checkbox" id="vipFreeBag" onchange="if(this.checked)document.getElementById('vipNoGift').checked=false;document.getElementById('vipBagMinWrap').style.display=this.checked?'':'none'"><span>☕</span><span><b>Free coffee bag</b><small>they pick any 200g / 250g</small></span></label><label><input type="checkbox" id="vipNoGift" onchange="if(this.checked){let f=document.getElementById('vipFreeBag');f.checked=false;document.getElementById('vipBagMinWrap').style.display='none'}"><span>🚫</span><span><b>No free coffee at all</b><small>not even the normal store offer</small></span></label><div id="vipBagMinWrap" style="display:none;grid-column:1/-1;padding:4px 6px 8px"><small style="color:#76695d">☕ Free coffee only on orders over AED <i>(blank or 0 = every order)</i></small><input id="vipFreeBagMin" type="number" min="0" max="5000" step="1" inputmode="decimal" placeholder="e.g. 500" style="margin-top:6px"></div>
 <label><input type="checkbox" id="vipPriority"><span>⚡</span><span><b>Priority dispatch</b><small>packed &amp; sent first</small></span></label>
@@ -592,7 +599,7 @@ collectiontitle:"Our Coffee Collection",collectiondesc:"Choose your favourite st
 abouttitle:"Need help choosing your coffee?",abouttext:"Tell us how you brew your coffee and what flavour you like. We can help you choose the right Ambrosia beans.",helpbutton:"Ask For Help",
 deliverytitle:"Delivery",delivery:"Fast delivery across the UAE. Delivery charges are AED 30.00.",returnstitle:"Returns",returns:"Please contact us if your order arrives damaged or incorrect. We will review the issue and assist you.",
 email:"info@ambrosiacoffee.ae",whatsapp:"+971",uae:"UAE",footerbrand:"AMBROSIA SPECIALITY",footerdesc:"Freshly roasted coffee beans for homes, cafés and coffee lovers across the UAE.",copyright:"© 2026 Ambrosia Coffee Beans. All Rights Reserved.",
-facebook:"",instagram:"",tiktok:"",twitter:"",cardpay:"off",deliveryCharge:30,giftMin:0,originGroups:"on",originOrder:"",originLines:"",homeOrder:"",
+facebook:"",instagram:"",tiktok:"",twitter:"",cardpay:"off",deliveryCharge:30,giftMin:0,freeDeliveryMin:0,originGroups:"on",originOrder:"",originLines:"",homeOrder:"",
 topbar_ar:"",home_ar:"",shop_ar:"",collections_ar:"",coffee_ar:"",best_ar:"",aboutnav_ar:"",contactnav_ar:"",eyebrow_ar:"",herotitle_ar:"",herodesc_ar:"",herobutton_ar:"",storetitle_ar:"",storedesc_ar:"",collectiontitle_ar:"",collectiondesc_ar:"",abouttitle_ar:"",abouttext_ar:"",helpbutton_ar:"",uae_ar:"",footerdesc_ar:"",copyright_ar:""
 };
 
@@ -956,7 +963,9 @@ function orderPriceIssues(o){
  }
  {let cur=Number(lastSettings.deliveryCharge??30),since=lastSettings.deliveryChargeSince||"",dc=Number(o.deliveryCharge);
   if(!(dc>=0))issues.push("delivery charge is missing");
-  else if(dc===0&&o.vip&&o.vip.freeDelivery){let vc=promosRaw&&promosRaw[o.vip.code];if(promosRaw&&!vc)issues.push(`VIP code ${o.vip.code} doesn't exist (any more)`);else if(vc&&!vc.freeDelivery)issues.push(`free delivery given, but VIP code ${o.vip.code} doesn't include free delivery`)}
+  else if(dc===0&&cur>0){let base=o.vip?Number(o.subtotal||0):Number(o.subtotal||0)-disc,gm=Number(lastSettings.freeDeliveryMin)||0,ok=gm>0&&base>=gm-0.001;
+   if(!ok&&o.vip){let vc=promosRaw&&promosRaw[o.vip.code];if(promosRaw&&!vc)issues.push(`VIP code ${o.vip.code} doesn't exist (any more)`);else if(vc&&!vc.freeDelivery)issues.push(`free delivery given, but VIP code ${o.vip.code} doesn't include free delivery`);else if(vc){let m=Number(vc.freeDeliveryMin)||0;if(m>0&&base<m-0.001)issues.push(`free delivery given, but order is below AED ${money2(m)} for VIP code ${o.vip.code}`)}ok=true}
+   if(!ok)issues.push(gm>0?`free delivery given, but order is below AED ${money2(gm)}`:"free delivery given, but free delivery is off");}
   else if(dc!==cur&&(!since||String(o.created||"")>=since))issues.push(`delivery charge AED ${money2(dc)} (store charge is AED ${money2(cur)})`);}
  items.forEach(it=>{
   if(!(Number(it.qty)>=1)||Number(it.qty)%1)issues.push(`${it.name}: odd quantity`);
@@ -1312,7 +1321,7 @@ window.addEventListener("focus",()=>{let s=document.getElementById("orders");if(
 // ---- Promo codes: promos/{CODE} = {type,value,minSubtotal,expires,active} ----
 let promosRaw=null;
 function promoText(pr){return pr.type==="fixed"?`AED ${money2(pr.value)} off`:`${Number(pr.value)}% off`}
-function vipBenefits(pr){let b=[];if(Number(pr.value)>0)b.push(promoText(pr));if(pr.freeDelivery)b.push("🚚 Free delivery");if(pr.giftPack)b.push("🎁 Gift pack");if(pr.freeBag)b.push(Number(pr.freeBagMin)>0?"☕ Free coffee over AED "+money2(pr.freeBagMin):"☕ Free 200g/250g");if(pr.priority)b.push("⚡ Priority");if(pr.noGift)b.push("🚫 No free coffee");return b}
+function vipBenefits(pr){let b=[];if(Number(pr.value)>0)b.push(promoText(pr));if(pr.freeDelivery)b.push(Number(pr.freeDeliveryMin)>0?"🚚 Free delivery over AED "+money2(pr.freeDeliveryMin):"🚚 Free delivery");if(pr.giftPack)b.push("🎁 Gift pack");if(pr.freeBag)b.push(Number(pr.freeBagMin)>0?"☕ Free coffee over AED "+money2(pr.freeBagMin):"☕ Free 200g/250g");if(pr.priority)b.push("⚡ Priority");if(pr.noGift)b.push("🚫 No free coffee");return b}
 async function vipPhoneHash(x){let d=String(x||"").replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/\D/g,"").slice(-9);if(d.length<9)return "";let b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ambrosia-vip:"+d));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 function vipToggle(){let on=document.getElementById("promoVip").checked;document.getElementById("vipFields").style.display=on?"":"none";document.getElementById("vipBox").classList.toggle("on",on)}
 /* ===== VIP card (image + WhatsApp share) ===== */
@@ -1325,7 +1334,7 @@ function vcGiftMin(){let el=document.getElementById("s_giftMin");let g=Number(el
 function vcMoney(n){n=Number(n)||0;return (Math.round(n*100)/100).toString()}
 function vcPerks(pr){let L=[],v=Number(pr.value)||0;
  if(v>0)L.push({ic:"pct",t:pr.type==="fixed"?"AED "+vcMoney(v)+" off":vcMoney(v)+"% off",s:Number(pr.minSubtotal)>0?"on orders over AED "+vcMoney(pr.minSubtotal):"on every order",m:(pr.type==="fixed"?"AED "+vcMoney(v):vcMoney(v)+"%")+" off "+(Number(pr.minSubtotal)>0?"orders over AED "+vcMoney(pr.minSubtotal):"every order")});
- if(pr.freeDelivery)L.push({ic:"truck",t:"Free delivery",s:"on every order",m:"Free delivery on every order"});
+ if(pr.freeDelivery){let dm=Number(pr.freeDeliveryMin)||0;L.push({ic:"truck",t:"Free delivery",s:dm>0?"on orders over AED "+vcMoney(dm):"on every order",m:dm>0?"Free delivery on orders over AED "+vcMoney(dm):"Free delivery on every order"})}
  let g=vcGiftMin();
  if(pr.freeBag){let bm=Number(pr.freeBagMin)||0;L.push({ic:"cup",t:"Free coffee",s:bm>0?"on orders over AED "+vcMoney(bm):"with every order",m:bm>0?"A free coffee of your choice on orders over AED "+vcMoney(bm):"A free coffee of your choice with every order"})}
 
@@ -1416,7 +1425,7 @@ function renderPromos(){
  }).join("");
 }
 function clearPromoForm(){["promoCode","promoValue","promoMin","promoExpires"].forEach(id=>document.getElementById(id).value="");document.getElementById("promoType").value="percent";document.getElementById("promoActive").checked=true;document.getElementById("promoCode").disabled=false;document.getElementById("promoEditingNote").classList.remove("show");
- ["vipName","vipPhone"].forEach(id=>document.getElementById(id).value="");["promoVip","vipFreeDelivery","vipGiftPack","vipFreeBag","vipPriority","vipNoGift"].forEach(id=>document.getElementById(id).checked=false);document.getElementById("vipFreeBagMin").value="";document.getElementById("vipBagMinWrap").style.display="none";
+ ["vipName","vipPhone"].forEach(id=>document.getElementById(id).value="");["promoVip","vipFreeDelivery","vipGiftPack","vipFreeBag","vipPriority","vipNoGift"].forEach(id=>document.getElementById(id).checked=false);document.getElementById("vipFreeBagMin").value="";document.getElementById("vipBagMinWrap").style.display="none";document.getElementById("vipFreeDelMin").value="";document.getElementById("vipDelMinWrap").style.display="none";
  document.getElementById("vipPhone").placeholder="050 123 4567";window._vipKeep=null;document.getElementById("vipLockOn").checked=false;vipLockToggle();vipToggle()}
 function editPromo(code){
  let pr=(promosRaw||{})[code];if(!pr)return;
@@ -1427,7 +1436,7 @@ function editPromo(code){
  document.getElementById("promoVip").checked=!!pr.vip;document.getElementById("vipName").value=pr.vipName||"";document.getElementById("vipPhone").value="";
  document.getElementById("vipPhone").placeholder=pr.phoneLast?`Locked to ••• ${pr.phoneLast} — leave blank to keep`:"050 123 4567";
  window._vipKeep=pr.phoneHash?{phoneHash:pr.phoneHash,phoneLast:pr.phoneLast||""}:null;document.getElementById("vipLockOn").checked=!!pr.phoneHash;vipLockToggle();
- document.getElementById("vipFreeDelivery").checked=!!pr.freeDelivery;document.getElementById("vipGiftPack").checked=!!pr.giftPack;document.getElementById("vipNoGift").checked=!!pr.noGift;document.getElementById("vipFreeBag").checked=!!pr.freeBag;document.getElementById("vipFreeBagMin").value=Number(pr.freeBagMin)>0?pr.freeBagMin:"";document.getElementById("vipBagMinWrap").style.display=pr.freeBag?"":"none";document.getElementById("vipPriority").checked=!!pr.priority;vipToggle();
+ document.getElementById("vipFreeDelivery").checked=!!pr.freeDelivery;document.getElementById("vipFreeDelMin").value=Number(pr.freeDeliveryMin)>0?pr.freeDeliveryMin:"";document.getElementById("vipDelMinWrap").style.display=pr.freeDelivery?"":"none";document.getElementById("vipGiftPack").checked=!!pr.giftPack;document.getElementById("vipNoGift").checked=!!pr.noGift;document.getElementById("vipFreeBag").checked=!!pr.freeBag;document.getElementById("vipFreeBagMin").value=Number(pr.freeBagMin)>0?pr.freeBagMin:"";document.getElementById("vipBagMinWrap").style.display=pr.freeBag?"":"none";document.getElementById("vipPriority").checked=!!pr.priority;vipToggle();
  let n=document.getElementById("promoEditingNote");n.innerHTML=`Editing <b>${esc(code)}</b> — press Save to update, or Clear to cancel.`;n.classList.add("show");
  document.getElementById("promoCode").closest(".panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -1435,7 +1444,7 @@ async function savePromo(btn){return busy(btn,"Saving…",async()=>{
  let code=document.getElementById("promoCode").value.trim().toUpperCase().replace(/\s+/g,"");
  if(!/^[A-Z0-9_-]{2,30}$/.test(code))return alert("The code can only use letters, numbers, - and _ (2 to 30 characters).");
  let type=document.getElementById("promoType").value,value=Number(document.getElementById("promoValue").value);
- let isVip=document.getElementById("promoVip").checked,vb={freeDelivery:document.getElementById("vipFreeDelivery").checked,giftPack:document.getElementById("vipGiftPack").checked,freeBag:document.getElementById("vipFreeBag").checked,priority:document.getElementById("vipPriority").checked};{let bm=Number(document.getElementById("vipFreeBagMin").value)||0;if(bm<0||bm>5000)return alert("Free coffee amount must be between 0 and 5000");vb.freeBagMin=vb.freeBag?Math.round(bm*100)/100:0;vb.noGift=!vb.freeBag&&document.getElementById("vipNoGift").checked;}
+ let isVip=document.getElementById("promoVip").checked,vb={freeDelivery:document.getElementById("vipFreeDelivery").checked,giftPack:document.getElementById("vipGiftPack").checked,freeBag:document.getElementById("vipFreeBag").checked,priority:document.getElementById("vipPriority").checked};{let bm=Number(document.getElementById("vipFreeBagMin").value)||0;if(bm<0||bm>5000)return alert("Free coffee amount must be between 0 and 5000");vb.freeBagMin=vb.freeBag?Math.round(bm*100)/100:0;vb.noGift=!vb.freeBag&&document.getElementById("vipNoGift").checked;}{let dm=Number(document.getElementById("vipFreeDelMin").value)||0;if(dm<0||dm>99999)return alert("Free delivery amount must be 0 or more");vb.freeDeliveryMin=vb.freeDelivery?Math.round(dm*100)/100:0;}
  if(!(value>=0))value=0;
  if(!(value>0)&&!(isVip&&(vb.freeDelivery||vb.giftPack||vb.freeBag||vb.priority)))return alert(isVip?"Give this VIP code at least one benefit: a discount, free delivery, gift pack, free coffee or priority.":"Enter a discount value greater than 0.");
  if(type==="percent"&&value>100)return alert("A percentage can't be more than 100.");
@@ -1598,7 +1607,7 @@ async function saveContent(btn){return busy(btn,"Saving…",async()=>{let x={};O
   if(Number(before.deliveryCharge)!==x.deliveryCharge&&!confirm(`Change the delivery charge from AED ${money2(before.deliveryCharge)} to AED ${money2(x.deliveryCharge)}?\n\nNew orders will use the new charge straight away.`))return;}
  {let raw=String(x.giftMin??"").trim(),g=raw===""?0:Number(raw);
   if(!isFinite(g)||g<0||g>5000){toast("Free gift amount must be between 0 and 5000","err");document.getElementById("s_giftMin").focus();return}
-  x.giftMin=Math.round(g*100)/100;}let changed=Object.keys(x).filter(k=>String(x[k]??"")!==String(before[k]??""));try{await db.ref("settings").set(x);logAction("Store content saved",changed.length?changed.map(k=>`${k}: "${String(before[k]??"").slice(0,80)}" → "${String(x[k]).slice(0,80)}"`).join("; "):"no changes");toast("✓ Store content saved");}catch(e){toast("Save failed: "+e.message,"err");}});}
+  x.giftMin=Math.round(g*100)/100;}  {let raw=String(x.freeDeliveryMin??"").trim(),f=raw===""?0:Number(raw);   if(!isFinite(f)||f<0||f>99999){toast("Free delivery amount must be 0 or more","err");document.getElementById("s_freeDeliveryMin").focus();return}   x.freeDeliveryMin=Math.round(f*100)/100;}let changed=Object.keys(x).filter(k=>String(x[k]??"")!==String(before[k]??""));try{await db.ref("settings").set(x);logAction("Store content saved",changed.length?changed.map(k=>`${k}: "${String(before[k]??"").slice(0,80)}" → "${String(x[k]).slice(0,80)}"`).join("; "):"no changes");toast("✓ Store content saved");}catch(e){toast("Save failed: "+e.message,"err");}});}
 async function resetContent(){if(confirm("Reset all store content back to the defaults? This replaces what's live on the store.")){try{await db.ref("settings").set(defaultSettings);loadContent();logAction("Store content reset","All store text reset to defaults");toast("✓ Store content reset to defaults");}catch(e){toast("Reset failed: "+e.message,"err");}}}
 
 // Sign-in check runs last, after every variable above has been created.
