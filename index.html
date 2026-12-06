@@ -507,7 +507,7 @@ button:disabled{opacity:.55;cursor:default}
 <label class="vipsw"><input id="promoVip" type="checkbox" onchange="vipToggle()"><span class="vcr">👑</span><span><b>VIP code</b><small>Give special benefits to a VIP customer</small></span></label>
 <div id="vipFields" style="display:none">
 <label>Customer name <span style="color:#8a7968">(shown to them: "Welcome back, Sara")</span></label>
-<input id="vipName" maxlength="40" placeholder="Sara">
+<input id="vipName" maxlength="40" placeholder="Sara"><label style="display:block;margin-top:12px;font-size:13px;color:#76695d">Card level (colour of the VIP card)</label><div id="vipLevelPick" class="vlv"><button type="button" data-l="silver" onclick="vipLevelSet('silver')"><i style="background:linear-gradient(135deg,#f6f7f9,#9ea4ac,#e6e8eb)"></i>Silver</button><button type="button" data-l="gold" onclick="vipLevelSet('gold')"><i style="background:linear-gradient(135deg,#f6dc98,#c4923f,#f3d791)"></i>Gold</button><button type="button" data-l="emerald" onclick="vipLevelSet('emerald')"><i style="background:linear-gradient(135deg,#0d5a48,#063a2f);box-shadow:inset 0 0 0 2px #e9c77b"></i>Emerald</button><button type="button" data-l="black" onclick="vipLevelSet('black')"><i style="background:linear-gradient(135deg,#2a2622,#0b0a09);box-shadow:inset 0 0 0 2px #e9c77b"></i>Black</button></div><input type="hidden" id="vipLevel" value="emerald">
 <label class="viplock"><input type="checkbox" id="vipLockOn" onchange="vipLockToggle()"><span>🔒 Lock to one phone number <small>(optional — off = anyone with the code can use it)</small></span></label>
 <div id="vipLockWrap" style="display:none"><input id="vipPhone" type="tel" inputmode="tel" placeholder="050 123 4567">
 <p class="viphint" id="vipLockNote">Only the customer who types this number at checkout can use the code.</p></div>
@@ -1342,14 +1342,14 @@ function vcPerks(pr){let L=[],v=Number(pr.value)||0;
  if(pr.priority)L.push({ic:"star",t:"Priority",s:"your orders packed first",m:"Priority: your orders are packed first"});
  return L}
 function vcValid(pr){if(!pr.expires)return null;let d=new Date(pr.expires+"T00:00:00");if(isNaN(d))return null;return d}
-function vcMsg(code,pr){let nm=(pr.vipName||"").trim(),d=vcValid(pr);
- let life=d?`You are now an *Ambrosia VIP* — valid until ${d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}.`:"As one of our most valued customers, you are now an *Ambrosia VIP, for life.*";
+function vcMsg(code,pr){let nm=(pr.vipName||"").trim(),d=vcValid(pr),lv=pr.vipLevel&&VC_TH[pr.vipLevel]?VC_TH[pr.vipLevel].name.charAt(0)+VC_TH[pr.vipLevel].name.slice(1).toLowerCase()+" ":"";
+ let life=d?`You are now an *Ambrosia ${lv}VIP* — valid until ${d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}.`:`As one of our most valued customers, you are now an *Ambrosia ${lv}VIP, for life.*`;
  let perks=vcPerks(pr).map(p=>"✓ "+p.m).join("\n");
  return `✨ *Dear ${nm||"friend"},*\n\nWelcome to the *Ambrosia Private Members Club* 👑\n\n${life}\n\n${perks?"*Your VIP privileges:*\n"+perks+"\n\n":""}Your personal code: *${code}*\nEnter it at checkout on 👉 ambrosiacoffee.store${pr.phoneHash?"\n(Please use this phone number when you order.)":""}\n\nThank you for being part of our story ☕\n— *Ambrosia Speciality Coffee*`}
 /* drawing helpers */
 function vcGold(c,x0,x1){let g=c.createLinearGradient(x0,0,x1,0);[[0,"#8a6324"],[.28,"#e9c77b"],[.45,"#fff1c9"],[.62,"#c9973f"],[.8,"#f3d48c"],[1,"#9b6f2a"]].forEach(s=>g.addColorStop(s[0],s[1]));return g}
 function vcW(c,t,sp){let w=0;for(const ch of t)w+=c.measureText(ch).width+sp;return w-sp}
-function vcText(c,t,x,y,sp,align,fill){let w=vcW(c,t,sp),sx=align==="center"?x-w/2:align==="right"?x-w:x;c.fillStyle=fill==="gold"?vcGold(c,sx,sx+w):fill;let cx=sx;c.textAlign="left";for(const ch of t){c.fillText(ch,cx,y);cx+=c.measureText(ch).width+sp}return w}
+function vcText(c,t,x,y,sp,align,fill){let w=vcW(c,t,sp),sx=align==="center"?x-w/2:align==="right"?x-w:x;c.fillStyle=fill==="gold"?vcGold(c,sx,sx+w):fill==="silver"?vcSilver(c,sx,sx+w):fill;let cx=sx;c.textAlign="left";for(const ch of t){c.fillText(ch,cx,y);cx+=c.measureText(ch).width+sp}return w}
 function vcFit(c,font,size,t,sp,max){let s=size;do{c.font=font.replace("$",s);if(vcW(c,t,sp*s)<=max)break;s-=2}while(s>14);return s}
 function vcRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 var VC_IC={pct:["M19 5L5 19","M9.5 7a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0","M19.5 17a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0"],
@@ -1357,44 +1357,50 @@ var VC_IC={pct:["M19 5L5 19","M9.5 7a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0","M19.5
  cup:["M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z","M16 10h1.5a2.5 2.5 0 0 1 0 5H16","M8 3c0 1.5 1.5 1.5 1.5 3","M12 3c0 1.5 1.5 1.5 1.5 3"],
  gift:["M3 9h18v4H3z","M5 13h14v8H5z","M12 9v12","M12 9C10 4 6 5 7.5 8C8.3 9 12 9 12 9z","M12 9c2-5 6-4 4.5-1C15.7 9 12 9 12 9z"],
  star:["M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"]};
-async function vcDraw(code,pr){let A=await vcLoad();let cv=document.createElement("canvas");cv.width=1080;cv.height=1350;let c=cv.getContext("2d");
- let bg=c.createRadialGradient(540,472,0,540,472,900);bg.addColorStop(0,"#0f4a3c");bg.addColorStop(.62,"#06261f");bg.addColorStop(1,"#031613");c.fillStyle=bg;c.fillRect(0,0,1080,1350);
+var VC_TH={
+ emerald:{name:"EMERALD",bg:["#0f4a3c","#06261f","#031613"],card:["#0d5a48","#063a2f","#0b4d3e"],ring:"240,207,130",line:"240,207,130",acc:"gold",ink:"gold",lab:"#f3ead3",nm:"#f3ead3",icon:["#f6dc98","#b98a3a"],iconInk:"#063a2f",chip:"gold"},
+ silver:{name:"SILVER",bg:["#30363e","#171a1f","#0a0b0d"],card:["#f6f7f9","#b9bec6","#eceef1"],ring:"70,76,86",line:"205,210,218",acc:"silver",ink:"#2a2f37",lab:"#2a2f37",nm:"#1d2128",icon:["#f4f5f7","#9aa0a8"],iconInk:"#22262c",chip:"silver",tint:"#3a3f48",logo:"silver",brushed:true},
+ gold:{name:"GOLD",bg:["#3e2c10","#1d1407","#0c0803"],card:["#f6dc98","#c4923f","#f3d791"],ring:"110,72,18",line:"233,199,123",acc:"gold",ink:"#3d2a0c",lab:"#3d2a0c",nm:"#2e1f08",icon:["#f6dc98","#b98a3a"],iconInk:"#2a1c08",chip:"gold",tint:"#5a3d12",brushed:true},
+ black:{name:"BLACK",bg:["#2a2117","#0c0a08","#060504"],card:["#1d1b18","#0b0a09","#1f1c18"],ring:"233,199,123",line:"233,199,123",acc:"gold",ink:"gold",lab:"#efe3c8",nm:"#efe3c8",icon:["#f3d48c","#a87a32"],iconInk:"#1a130a",chip:"gold",brushed:true}};
+function vcSilver(c,x0,x1){let g=c.createLinearGradient(x0,0,x1,0);[[0,"#7d838c"],[.28,"#d9dde2"],[.45,"#ffffff"],[.62,"#a9afb7"],[.8,"#e4e7eb"],[1,"#80868f"]].forEach(s=>g.addColorStop(s[0],s[1]));return g}
+function vcTint(img,w,h,fill){let o=document.createElement("canvas");o.width=Math.ceil(w*2);o.height=Math.ceil(h*2);let x=o.getContext("2d");x.drawImage(img,0,0,o.width,o.height);x.globalCompositeOperation="source-in";x.fillStyle=typeof fill==="function"?fill(x,0,o.width):fill;x.fillRect(0,0,o.width,o.height);return o}
+async function vcDraw(code,pr){let A=await vcLoad();let TH=VC_TH[pr.vipLevel]||VC_TH.emerald;let cv=document.createElement("canvas");cv.width=1080;cv.height=1350;let c=cv.getContext("2d");
+ let bg=c.createRadialGradient(540,472,0,540,472,900);bg.addColorStop(0,TH.bg[0]);bg.addColorStop(.62,TH.bg[1]);bg.addColorStop(1,TH.bg[2]);c.fillStyle=bg;c.fillRect(0,0,1080,1350);
  c.textBaseline="alphabetic";
- if(A.full){let h=128,w=h*A.full.width/A.full.height;c.drawImage(A.full,540-w/2,58,w,h)}
- c.font="600 22px VCinzel";vcText(c,"PRIVATE MEMBERS CLUB",540+4.6,226,9.2,"center","gold");
- /* card */
+ if(A.full){let h=128,w=h*A.full.width/A.full.height;c.drawImage(TH.logo==="silver"?vcTint(A.full,w,h,vcSilver):A.full,540-w/2,58,w,h)}
+ c.font="600 22px VCinzel";vcText(c,"PRIVATE MEMBERS CLUB",540+4.6,226,9.2,"center",TH.acc);
  let X=90,Y=270,W=900,H=540;
- c.save();c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=90;c.shadowOffsetY=40;vcRR(c,X,Y,W,H,38);let cg=c.createLinearGradient(X,Y,X+W,Y+H);cg.addColorStop(0,"#0d5a48");cg.addColorStop(.5,"#063a2f");cg.addColorStop(1,"#0b4d3e");c.fillStyle=cg;c.fill();c.restore();
+ c.save();c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=90;c.shadowOffsetY=40;vcRR(c,X,Y,W,H,38);let cg=c.createLinearGradient(X,Y,X+W,Y+H);cg.addColorStop(0,TH.card[0]);cg.addColorStop(.5,TH.card[1]);cg.addColorStop(1,TH.card[2]);c.fillStyle=cg;c.fill();c.restore();
  c.save();vcRR(c,X,Y,W,H,38);c.clip();
- c.lineWidth=46;c.strokeStyle="rgba(240,207,130,.035)";c.beginPath();c.arc(840,420,333,0,7);c.stroke();
- c.strokeStyle="rgba(240,207,130,.025)";c.beginPath();c.arc(840,420,379,0,7);c.stroke();
- c.lineWidth=2;c.strokeStyle="rgba(240,207,130,.16)";c.beginPath();c.arc(840,420,309,0,7);c.stroke();c.restore();
- c.lineWidth=2;c.strokeStyle="rgba(240,207,130,.55)";vcRR(c,X+1,Y+1,W-2,H-2,37);c.stroke();
- if(A.mark){let h=96,w=h*A.mark.width/A.mark.height;c.drawImage(A.mark,148,322,w,h)}
- c.font="600 92px VCinzel";vcText(c,"VIP",932,392,7.4,"right","gold");
- c.font="600 17px VCinzel";vcText(c,"MEMBER",932,430,6.5,"right","gold");
- /* chip */
- let cpg=c.createLinearGradient(148,518,240,588);cpg.addColorStop(0,"#f6dc98");cpg.addColorStop(.55,"#b98a3a");cpg.addColorStop(1,"#f1d28a");vcRR(c,148,518,92,70,14);c.fillStyle=cpg;c.fill();
- c.strokeStyle="rgba(80,50,10,.45)";c.lineWidth=1.5;c.beginPath();c.moveTo(148,540);c.lineTo(240,540);c.moveTo(148,566);c.lineTo(240,566);c.moveTo(178,518);c.lineTo(178,588);c.moveTo(210,518);c.lineTo(210,588);c.stroke();
- let cs=vcFit(c,"500 $px VCMono",54,code,.18,640);c.font="500 "+cs+"px VCMono";vcText(c,code,932,553+cs*.35,cs*.18,"right","gold");
- c.globalAlpha=.65;c.font="700 15px VCManrope";vcText(c,"MEMBER",148,690,4.5,"left","#f3ead3");c.globalAlpha=1;
- let nm=(pr.vipName||"Valued member").trim();let ns=vcFit(c,"500 $px VCFraunces",44,nm,0,470);c.font="500 "+ns+"px VCFraunces";vcText(c,nm,148,748,0,"left","#f3ead3");
- let d=vcValid(pr);c.globalAlpha=.65;c.font="700 15px VCManrope";vcText(c,d?"VALID THRU":"MEMBERSHIP",932,710,4.5,"right","#f3ead3");c.globalAlpha=1;
- c.font="500 26px VCMono";if(d)vcText(c,String(d.getMonth()+1).padStart(2,"0")+" / "+String(d.getFullYear()).slice(2),932,750,2,"right","gold");else vcText(c,"LIFETIME",932,750,5.7,"right","gold");
- /* perks */
+ if(TH.brushed){c.fillStyle="rgba(255,255,255,.022)";for(let x=X;x<X+W;x+=5)c.fillRect(x,Y,2,H);let sh=c.createLinearGradient(X,Y,X+W,Y+H);sh.addColorStop(0,"rgba(255,255,255,0)");sh.addColorStop(.42,"rgba(255,255,255,.10)");sh.addColorStop(.5,"rgba(255,255,255,0)");c.fillStyle=sh;c.fillRect(X,Y,W,H)}
+ c.lineWidth=46;c.strokeStyle=`rgba(${TH.ring},.045)`;c.beginPath();c.arc(840,420,333,0,7);c.stroke();
+ c.strokeStyle=`rgba(${TH.ring},.03)`;c.beginPath();c.arc(840,420,379,0,7);c.stroke();
+ c.lineWidth=2;c.strokeStyle=`rgba(${TH.ring},.18)`;c.beginPath();c.arc(840,420,309,0,7);c.stroke();c.restore();
+ c.lineWidth=2;c.strokeStyle=`rgba(${TH.ring},.55)`;vcRR(c,X+1,Y+1,W-2,H-2,37);c.stroke();
+ if(A.mark){let h=96,w=h*A.mark.width/A.mark.height;c.drawImage(TH.tint?vcTint(A.mark,w,h,TH.tint):A.mark,148,322,w,h)}
+ c.font="600 92px VCinzel";vcText(c,"VIP",932,392,7.4,"right",TH.ink);
+ c.font="600 17px VCinzel";vcText(c,TH.name+" MEMBER",932,430,6.5,"right",TH.ink);
+ let cpg=c.createLinearGradient(148,518,240,588);if(TH.chip==="silver"){cpg.addColorStop(0,"#f4f5f7");cpg.addColorStop(.55,"#9ea4ac");cpg.addColorStop(1,"#e6e8eb")}else{cpg.addColorStop(0,"#f6dc98");cpg.addColorStop(.55,"#b98a3a");cpg.addColorStop(1,"#f1d28a")}
+ vcRR(c,148,518,92,70,14);c.fillStyle=cpg;c.fill();
+ c.strokeStyle=TH.chip==="silver"?"rgba(40,44,52,.45)":"rgba(80,50,10,.45)";c.lineWidth=1.5;c.beginPath();c.moveTo(148,540);c.lineTo(240,540);c.moveTo(148,566);c.lineTo(240,566);c.moveTo(178,518);c.lineTo(178,588);c.moveTo(210,518);c.lineTo(210,588);c.stroke();
+ let cs=vcFit(c,"500 $px VCMono",54,code,.18,640);c.font="500 "+cs+"px VCMono";vcText(c,code,932,553+cs*.35,cs*.18,"right",TH.ink);
+ c.globalAlpha=.65;c.font="700 15px VCManrope";vcText(c,"MEMBER",148,690,4.5,"left",TH.lab);c.globalAlpha=1;
+ let nm=(pr.vipName||"Valued member").trim();let ns=vcFit(c,"500 $px VCFraunces",44,nm,0,470);c.font="500 "+ns+"px VCFraunces";vcText(c,nm,148,748,0,"left",TH.nm);
+ let d=vcValid(pr);c.globalAlpha=.65;c.font="700 15px VCManrope";vcText(c,d?"VALID THRU":"MEMBERSHIP",932,710,4.5,"right",TH.lab);c.globalAlpha=1;
+ c.font="500 26px VCMono";if(d)vcText(c,String(d.getMonth()+1).padStart(2,"0")+" / "+String(d.getFullYear()).slice(2),932,750,2,"right",TH.ink);else vcText(c,"LIFETIME",932,750,5.7,"right",TH.ink);
  let P=vcPerks(pr);
- c.font="500 40px VCFraunces";vcText(c,P.length?"Your VIP privileges":"Welcome to the club",540,885,0,"center","gold");
+ c.font="500 40px VCFraunces";vcText(c,P.length?"Your VIP privileges":"Welcome to the club",540,885,0,"center",TH.acc);
  let rh=P.length>4?84:96,gap=P.length>4?14:18,y0=918;
  P.forEach((p,i)=>{let col=i%2,row=Math.floor(i/2),full=(i===P.length-1&&P.length%2===1);let bw=full?900:441,bx=full?90:90+col*459,by=y0+row*(rh+gap);
-  vcRR(c,bx,by,bw,rh,20);c.fillStyle="rgba(255,255,255,.05)";c.fill();c.strokeStyle="rgba(240,207,130,.25)";c.lineWidth=1;vcRR(c,bx+.5,by+.5,bw-1,rh-1,20);c.stroke();
-  let cx=bx+48,cy=by+rh/2,ig=c.createLinearGradient(cx-26,cy-26,cx+26,cy+26);ig.addColorStop(0,"#f6dc98");ig.addColorStop(1,"#b98a3a");c.beginPath();c.arc(cx,cy,26,0,7);c.fillStyle=ig;c.fill();
-  c.save();c.translate(cx-14,cy-14);c.scale(28/24,28/24);c.strokeStyle="#063a2f";c.lineWidth=1.9;c.lineCap="round";c.lineJoin="round";(VC_IC[p.ic]||[]).forEach(s=>c.stroke(new Path2D(s)));c.restore();
+  vcRR(c,bx,by,bw,rh,20);c.fillStyle="rgba(255,255,255,.05)";c.fill();c.strokeStyle=`rgba(${TH.line},.25)`;c.lineWidth=1;vcRR(c,bx+.5,by+.5,bw-1,rh-1,20);c.stroke();
+  let cx=bx+48,cy=by+rh/2,ig=c.createLinearGradient(cx-26,cy-26,cx+26,cy+26);ig.addColorStop(0,TH.icon[0]);ig.addColorStop(1,TH.icon[1]);c.beginPath();c.arc(cx,cy,26,0,7);c.fillStyle=ig;c.fill();
+  c.save();c.translate(cx-14,cy-14);c.scale(28/24,28/24);c.strokeStyle=TH.iconInk;c.lineWidth=1.9;c.lineCap="round";c.lineJoin="round";(VC_IC[p.ic]||[]).forEach(s=>c.stroke(new Path2D(s)));c.restore();
   let tx=bx+92;c.font="700 23px VCManrope";vcText(c,p.t,tx,cy-4,0,"left","#f3ead3");c.globalAlpha=.7;c.font="500 18px VCManrope";vcText(c,p.s,tx,cy+24,0,"left","#f3ead3");c.globalAlpha=1;});
- /* footer */
  c.font="500 21px VCManrope";let a="Enter ",b=" at checkout";let wa=vcW(c,a,1.2),wb=vcW(c,b,1.2);c.font="500 21px VCMono";let wc=vcW(c,code,1.2);
- let sx=540-(wa+wc+wb)/2;c.font="500 21px VCManrope";vcText(c,a,sx,1252,1.2,"left","#f3ead3");c.font="500 21px VCMono";vcText(c,code,sx+wa,1252,1.2,"left","gold");c.font="500 21px VCManrope";vcText(c,b,sx+wa+wc,1252,1.2,"left","#f3ead3");
- c.font="600 19px VCinzel";vcText(c,"AMBROSIACOFFEE.STORE",540+2.9,1290,5.7,"center","gold");
+ let sx=540-(wa+wc+wb)/2;c.font="500 21px VCManrope";vcText(c,a,sx,1252,1.2,"left","#f3ead3");c.font="500 21px VCMono";vcText(c,code,sx+wa,1252,1.2,"left",TH.acc);c.font="500 21px VCManrope";vcText(c,b,sx+wa+wc,1252,1.2,"left","#f3ead3");
+ c.font="600 19px VCinzel";vcText(c,"AMBROSIACOFFEE.STORE",540+2.9,1290,5.7,"center",TH.acc);
  return cv}
+
 function vcBlob(cv){return new Promise(r=>cv.toBlob(r,"image/png"))}
 async function vipShare(code){let pr=(promosRaw||{})[code];if(!pr)return;
  let m=document.getElementById("vcModal");m.style.display="flex";document.getElementById("vcImg").removeAttribute("src");document.getElementById("vcWait").style.display="";
@@ -1410,6 +1416,8 @@ async function vcShareGo(){if(!vcCur)return;
  vcDownload();window.open("https://wa.me/?text="+encodeURIComponent(vcCur.msg),"_blank")}
 window.vipShare=vipShare;window.vcClose=vcClose;window.vcCopy=vcCopy;window.vcDownload=vcDownload;window.vcShareGo=vcShareGo;
 
+function vipLevelSet(l){document.getElementById("vipLevel").value=l;document.querySelectorAll("#vipLevelPick button").forEach(b=>b.classList.toggle("on",b.dataset.l===l))}
+window.vipLevelSet=vipLevelSet;
 function vipLockToggle(){document.getElementById("vipLockWrap").style.display=document.getElementById("vipLockOn").checked?"":"none"}
 window.vipToggle=vipToggle;window.vipShare=vipShare;window.vipLockToggle=vipLockToggle;
 function renderPromos(){
@@ -1420,12 +1428,12 @@ function renderPromos(){
  box.innerHTML=codes.map(code=>{
   let pr=promosRaw[code]||{},used=Object.values(ordersRaw||{}).filter(o=>(o.promo&&o.promo.code===code)||(o.vip&&o.vip.code===code)),given=used.reduce((a,o)=>a+Number(o.discount||0)+Number((o.vip&&o.vip.deliverySaved)||0),0);
   let expired=pr.expires&&pr.expires<today,state=pr.active===false?`<span class="badge" style="background:#eee4d7;color:#76695d">Off</span>`:expired?`<span class="badge" style="background:#f3d9a4;color:#7a4a12">Expired</span>`:`<span class="badge" style="background:#dcebd6;color:#2f5a2a">Active</span>`;
-  if(pr.vip)return `<div class="product-row vip-row" style="grid-template-columns:1fr auto"><div><b style="font-size:16px;letter-spacing:.5px">${esc(code)}</b> <span class="badge vipb">👑 VIP</span> ${state}<br><span style="font-size:13px">${esc(pr.vipName||"")}${pr.phoneLast?` · only ••• ${esc(pr.phoneLast)}`:" · anyone with the code"}${Number(pr.minSubtotal)?` · min AED ${money2(pr.minSubtotal)}`:""}${pr.expires?` · until ${esc(pr.expires)}`:""}</span><div class="viptags">${vipBenefits(pr).map(x=>`<span>${esc(x)}</span>`).join("")}</div><span style="font-size:12px;color:#76695d">Used ${used.length} time${used.length===1?"":"s"} · AED ${money2(given)} given</span></div><div class="actions"><button class="primary" onclick="vipShare('${esc(code)}')">💬 Send</button><button class="secondary" onclick="togglePromo('${esc(code)}')">${pr.active===false?"Turn on":"Turn off"}</button><button class="secondary" onclick="editPromo('${esc(code)}')">Edit</button><button class="danger" onclick="delPromo('${esc(code)}')">Delete</button></div></div>`;
+  if(pr.vip)return `<div class="product-row vip-row" style="grid-template-columns:1fr auto"><div><b style="font-size:16px;letter-spacing:.5px">${esc(code)}</b> <span class="badge vipb vl-${esc(pr.vipLevel||"emerald")}">👑 ${pr.vipLevel&&VC_TH[pr.vipLevel]?VC_TH[pr.vipLevel].name.charAt(0)+VC_TH[pr.vipLevel].name.slice(1).toLowerCase()+" ":""}VIP</span> ${state}<br><span style="font-size:13px">${esc(pr.vipName||"")}${pr.phoneLast?` · only ••• ${esc(pr.phoneLast)}`:" · anyone with the code"}${Number(pr.minSubtotal)?` · min AED ${money2(pr.minSubtotal)}`:""}${pr.expires?` · until ${esc(pr.expires)}`:""}</span><div class="viptags">${vipBenefits(pr).map(x=>`<span>${esc(x)}</span>`).join("")}</div><span style="font-size:12px;color:#76695d">Used ${used.length} time${used.length===1?"":"s"} · AED ${money2(given)} given</span></div><div class="actions"><button class="primary" onclick="vipShare('${esc(code)}')">💬 Send</button><button class="secondary" onclick="togglePromo('${esc(code)}')">${pr.active===false?"Turn on":"Turn off"}</button><button class="secondary" onclick="editPromo('${esc(code)}')">Edit</button><button class="danger" onclick="delPromo('${esc(code)}')">Delete</button></div></div>`;
   return `<div class="product-row" style="grid-template-columns:1fr auto"><div><b style="font-size:16px;letter-spacing:.5px">${esc(code)}</b> ${state}<br><span style="font-size:13px">${esc(promoText(pr))}${Number(pr.minSubtotal)?` · min order AED ${money2(pr.minSubtotal)}`:""}${pr.expires?` · until ${esc(pr.expires)}`:""}</span><br><span style="font-size:12px;color:#76695d">Used ${used.length} time${used.length===1?"":"s"} · AED ${money2(given)} discount given</span></div><div class="actions"><button class="secondary" onclick="togglePromo('${esc(code)}')">${pr.active===false?"Turn on":"Turn off"}</button><button class="secondary" onclick="editPromo('${esc(code)}')">Edit</button><button class="danger" onclick="delPromo('${esc(code)}')">Delete</button></div></div>`;
  }).join("");
 }
 function clearPromoForm(){["promoCode","promoValue","promoMin","promoExpires"].forEach(id=>document.getElementById(id).value="");document.getElementById("promoType").value="percent";document.getElementById("promoActive").checked=true;document.getElementById("promoCode").disabled=false;document.getElementById("promoEditingNote").classList.remove("show");
- ["vipName","vipPhone"].forEach(id=>document.getElementById(id).value="");["promoVip","vipFreeDelivery","vipGiftPack","vipFreeBag","vipPriority","vipNoGift"].forEach(id=>document.getElementById(id).checked=false);document.getElementById("vipFreeBagMin").value="";document.getElementById("vipBagMinWrap").style.display="none";document.getElementById("vipFreeDelMin").value="";document.getElementById("vipDelMinWrap").style.display="none";
+ ["vipName","vipPhone"].forEach(id=>document.getElementById(id).value="");["promoVip","vipFreeDelivery","vipGiftPack","vipFreeBag","vipPriority","vipNoGift"].forEach(id=>document.getElementById(id).checked=false);document.getElementById("vipFreeBagMin").value="";document.getElementById("vipBagMinWrap").style.display="none";document.getElementById("vipFreeDelMin").value="";document.getElementById("vipDelMinWrap").style.display="none";vipLevelSet("emerald");
  document.getElementById("vipPhone").placeholder="050 123 4567";window._vipKeep=null;document.getElementById("vipLockOn").checked=false;vipLockToggle();vipToggle()}
 function editPromo(code){
  let pr=(promosRaw||{})[code];if(!pr)return;
@@ -1436,7 +1444,7 @@ function editPromo(code){
  document.getElementById("promoVip").checked=!!pr.vip;document.getElementById("vipName").value=pr.vipName||"";document.getElementById("vipPhone").value="";
  document.getElementById("vipPhone").placeholder=pr.phoneLast?`Locked to ••• ${pr.phoneLast} — leave blank to keep`:"050 123 4567";
  window._vipKeep=pr.phoneHash?{phoneHash:pr.phoneHash,phoneLast:pr.phoneLast||""}:null;document.getElementById("vipLockOn").checked=!!pr.phoneHash;vipLockToggle();
- document.getElementById("vipFreeDelivery").checked=!!pr.freeDelivery;document.getElementById("vipFreeDelMin").value=Number(pr.freeDeliveryMin)>0?pr.freeDeliveryMin:"";document.getElementById("vipDelMinWrap").style.display=pr.freeDelivery?"":"none";document.getElementById("vipGiftPack").checked=!!pr.giftPack;document.getElementById("vipNoGift").checked=!!pr.noGift;document.getElementById("vipFreeBag").checked=!!pr.freeBag;document.getElementById("vipFreeBagMin").value=Number(pr.freeBagMin)>0?pr.freeBagMin:"";document.getElementById("vipBagMinWrap").style.display=pr.freeBag?"":"none";document.getElementById("vipPriority").checked=!!pr.priority;vipToggle();
+ vipLevelSet(VC_TH[pr.vipLevel]?pr.vipLevel:"emerald");document.getElementById("vipFreeDelivery").checked=!!pr.freeDelivery;document.getElementById("vipFreeDelMin").value=Number(pr.freeDeliveryMin)>0?pr.freeDeliveryMin:"";document.getElementById("vipDelMinWrap").style.display=pr.freeDelivery?"":"none";document.getElementById("vipGiftPack").checked=!!pr.giftPack;document.getElementById("vipNoGift").checked=!!pr.noGift;document.getElementById("vipFreeBag").checked=!!pr.freeBag;document.getElementById("vipFreeBagMin").value=Number(pr.freeBagMin)>0?pr.freeBagMin:"";document.getElementById("vipBagMinWrap").style.display=pr.freeBag?"":"none";document.getElementById("vipPriority").checked=!!pr.priority;vipToggle();
  let n=document.getElementById("promoEditingNote");n.innerHTML=`Editing <b>${esc(code)}</b> — press Save to update, or Clear to cancel.`;n.classList.add("show");
  document.getElementById("promoCode").closest(".panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -1444,7 +1452,7 @@ async function savePromo(btn){return busy(btn,"Saving…",async()=>{
  let code=document.getElementById("promoCode").value.trim().toUpperCase().replace(/\s+/g,"");
  if(!/^[A-Z0-9_-]{2,30}$/.test(code))return alert("The code can only use letters, numbers, - and _ (2 to 30 characters).");
  let type=document.getElementById("promoType").value,value=Number(document.getElementById("promoValue").value);
- let isVip=document.getElementById("promoVip").checked,vb={freeDelivery:document.getElementById("vipFreeDelivery").checked,giftPack:document.getElementById("vipGiftPack").checked,freeBag:document.getElementById("vipFreeBag").checked,priority:document.getElementById("vipPriority").checked};{let bm=Number(document.getElementById("vipFreeBagMin").value)||0;if(bm<0||bm>5000)return alert("Free coffee amount must be between 0 and 5000");vb.freeBagMin=vb.freeBag?Math.round(bm*100)/100:0;vb.noGift=!vb.freeBag&&document.getElementById("vipNoGift").checked;}{let dm=Number(document.getElementById("vipFreeDelMin").value)||0;if(dm<0||dm>99999)return alert("Free delivery amount must be 0 or more");vb.freeDeliveryMin=vb.freeDelivery?Math.round(dm*100)/100:0;}
+ let isVip=document.getElementById("promoVip").checked,vb={freeDelivery:document.getElementById("vipFreeDelivery").checked,giftPack:document.getElementById("vipGiftPack").checked,freeBag:document.getElementById("vipFreeBag").checked,priority:document.getElementById("vipPriority").checked};{let bm=Number(document.getElementById("vipFreeBagMin").value)||0;if(bm<0||bm>5000)return alert("Free coffee amount must be between 0 and 5000");vb.freeBagMin=vb.freeBag?Math.round(bm*100)/100:0;vb.noGift=!vb.freeBag&&document.getElementById("vipNoGift").checked;}{let dm=Number(document.getElementById("vipFreeDelMin").value)||0;if(dm<0||dm>99999)return alert("Free delivery amount must be 0 or more");vb.freeDeliveryMin=vb.freeDelivery?Math.round(dm*100)/100:0;}vb.vipLevel=VC_TH[document.getElementById("vipLevel").value]?document.getElementById("vipLevel").value:"emerald";
  if(!(value>=0))value=0;
  if(!(value>0)&&!(isVip&&(vb.freeDelivery||vb.giftPack||vb.freeBag||vb.priority)))return alert(isVip?"Give this VIP code at least one benefit: a discount, free delivery, gift pack, free coffee or priority.":"Enter a discount value greater than 0.");
  if(type==="percent"&&value>100)return alert("A percentage can't be more than 100.");
@@ -1664,6 +1672,7 @@ firebase.auth().onAuthStateChanged(u=>Promise.resolve(onAdminAuth(u)).finally(hi
 <div class="vc-row"><button class="secondary" onclick="vcDownload()">⬇️ Download</button><button class="secondary" onclick="vcCopy()">📋 Copy message</button></div>
 <p class="vc-tip">Phone: tap Share → WhatsApp → pick the customer. The message is copied too, so if WhatsApp drops the text, just paste it.</p>
 </div></div>
+<style id="viplevel-2026-12">.vlv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 4px}.vlv button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px!important;border-radius:14px!important;background:#fff!important;color:#3a2a1c!important;border:1.5px solid #eadfcf!important;font-size:12px!important;font-weight:700;min-height:0!important;box-shadow:none!important;cursor:pointer}.vlv button i{display:block;width:44px;height:28px;border-radius:6px}.vlv button.on{border-color:#b98a3a!important;background:#fff7e8!important;box-shadow:0 0 0 2px rgba(185,138,58,.25)!important}.badge.vipb.vl-silver{background:linear-gradient(135deg,#f4f5f7,#aab0b8)!important;color:#22262c!important}.badge.vipb.vl-emerald{background:linear-gradient(135deg,#0d5a48,#063a2f)!important;color:#f3d48c!important}.badge.vipb.vl-black{background:linear-gradient(135deg,#2a2622,#0b0a09)!important;color:#f3d48c!important}</style>
 <style id="vipcard-2026-12">#vcModal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(20,14,8,.62);align-items:center;justify-content:center;padding:16px}
 #vcModal .vc-box{position:relative;background:#fbf7f0;border-radius:22px;padding:20px;width:min(440px,100%);max-height:94vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 #vcModal h3{margin:0 0 12px;font-size:18px}#vcModal .vc-x{position:absolute;top:12px;right:12px;background:#efe6d8;color:#3a2a1c;border:0;border-radius:50%;width:34px;height:34px;padding:0;font-size:15px;cursor:pointer}
